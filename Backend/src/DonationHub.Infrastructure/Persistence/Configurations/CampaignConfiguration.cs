@@ -27,9 +27,10 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
             builder.Property(x => x.CategoryId).IsRequired();
             builder.Property(x => x.BannerFileName);
 
-            builder.Property(x=>x.Status)
-                .HasConversion<string>()
-                .IsRequired();
+            builder.Property(x => x.Status)
+                     .HasConversion<string>()
+                     .HasMaxLength(20)
+                     .IsRequired();
 
             builder.Property(x => x.CreatedByUserId).IsRequired();
 
@@ -82,9 +83,11 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
 
 
             // Configure indexes for frequently queried properties later for performance optimization:
+            //بساعدني في الاستعلامات التي تبحث عن الحملات حسب الحالة ةتاريخ نهاية الخملة:  
+            builder.HasIndex(campaign => new { campaign.Status, campaign.EndDate });
+
             //builder.HasIndex(campaign => campaign.CategoryId);
             //builder.HasIndex(campaign => campaign.CreatedByUserId);
-            //builder.HasIndex(campaign => new { campaign.Status, campaign.EndDate });
 
 
 

@@ -30,8 +30,7 @@ namespace DonationHub.Infrastructure
 
 
             //========================== Register Interceptor==========================
-            services.AddScoped<ISaveChangesInterceptor, SoftDeleteInterceptor>();
-
+            services.AddSingleton<ISaveChangesInterceptor, SoftDeleteInterceptor>();
 
             //========================== Register DbContext==========================
             services.AddDbContext<AppDbContext>((sp, options) =>
@@ -57,7 +56,7 @@ namespace DonationHub.Infrastructure
               options.Password.RequireDigit = true;
               options.Password.RequireUppercase = true;
               options.Password.RequireLowercase = true;
-              options.Password.RequireNonAlphanumeric = true;
+              options.Password.RequireNonAlphanumeric = false;
 
               ///TODO: later you need to modifiy the login logic to check account attemp:
               // Lockout 
@@ -120,7 +119,9 @@ namespace DonationHub.Infrastructure
                     .ValidateOnStart();
 
             services.AddOptions<DevelopmentSeedOptions>()
-                    .BindConfiguration(DevelopmentSeedOptions.SectionName);
+                    .BindConfiguration(DevelopmentSeedOptions.SectionName)
+                    .ValidateDataAnnotations()
+                    .ValidateOnStart();
 
             services.AddScoped<DatabaseSeeder>();
             services.AddScoped<InitialDataSeeder>();

@@ -11,20 +11,12 @@ namespace DonationHub.Domain.Common.Interfaces
     /// </summary>
     public interface ISoftDeletable
     {
-        bool IsDeleted { get; set; }
-        DateTimeOffset? DeletedAtUtc { get; set; }
+        bool IsDeleted { get; }
+        DateTimeOffset? DeletedAtUtc { get; }
 
-        public void Delete(DateTimeOffset deletedAtUtc)
-        {
-            IsDeleted = true;
-            DeletedAtUtc = deletedAtUtc;
-        }
+        void Delete(DateTimeOffset deletedAtUtc);
 
-        public void Restore()
-        {
-            IsDeleted = false;
-            DeletedAtUtc = null;
-        }
+        void Restore();
 
     }
 

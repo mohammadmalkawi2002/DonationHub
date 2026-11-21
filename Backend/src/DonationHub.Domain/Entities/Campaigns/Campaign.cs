@@ -10,13 +10,17 @@ namespace DonationHub.Domain.Entities.Campaigns
     public sealed class Campaign : Entity, ISoftDeletable
     {
         // Used by EF Core.
-        private Campaign() 
+        private Campaign()
         {
-            
-            
+
+
         }
         private Campaign(
-            string titleAr, string titleEn, string descriptionAr, string descriptionEn, Money goalAmount,
+            string titleAr,
+            string titleEn,
+            string? descriptionAr,
+            string? descriptionEn,
+            Money goalAmount,
             Money raisedAmount,
             DateTimeOffset endDate,
             Guid categoryId,
@@ -46,13 +50,11 @@ namespace DonationHub.Domain.Entities.Campaigns
 
         public string TitleEn { get; private set; } = string.Empty;
 
-        public string? DescriptionAr { get; private set; } = string.Empty;
-
-        public string? DescriptionEn { get; private set; } = string.Empty;
-
+        public string? DescriptionAr { get; private set; }
+        public string? DescriptionEn { get; private set; }
         public Money GoalAmount { get; private set; } = null!;
 
-        public Money RaisedAmount { get; private set; }= null!;
+        public Money RaisedAmount { get; private set; } = null!;
 
         public DateTimeOffset EndDate { get; private set; }
 
@@ -66,23 +68,24 @@ namespace DonationHub.Domain.Entities.Campaigns
         public CampaignStatus Status { get; private set; }
         public Guid CreatedByUserId { get; private set; }
 
-        public bool IsDeleted { get;  set; }
+        public bool IsDeleted { get; private set; }
 
-        public DateTimeOffset? DeletedAtUtc { get;  set; }
+        public DateTimeOffset? DeletedAtUtc { get; private set; }
         public byte[] RowVersion { get; private set; } = [];
 
-        
+
         public static Result<Campaign> Create(
             string titleAr,
             string titleEn,
-            string descriptionAr,
-            string descriptionEn,
-            Money goalAmount,
+            string? descriptionAr,
+            string? descriptionEn,
+            decimal goalAmount,
+            string currency,
             DateTimeOffset endDate,
             Guid categoryId,
             Guid createdByUserId,
             DateTimeOffset nowUtc,
-            string? bannerFileName=null)
+            string? bannerFileName = null)
         {
             if (string.IsNullOrWhiteSpace(titleAr))
                 return Result<Campaign>.Failure(CampaignErrors.TitleArRequired);
@@ -94,11 +97,12 @@ namespace DonationHub.Domain.Entities.Campaigns
                 return Result<Campaign>.Failure(CampaignErrors.CategoryIdRequired);
 
             // Rule 1: GoalAmount must be greater than zero.
-            if (goalAmount.Amount <= 0)
+            if (goalAmount <= 0)
             {
                 return Result<Campaign>.Failure(
                     CampaignErrors.GoalAmountMustBePositive);
             }
+
 
             // Rule 2: EndDate must be in the future.
             if (endDate <= nowUtc)
@@ -107,14 +111,20 @@ namespace DonationHub.Domain.Entities.Campaigns
                     CampaignErrors.EndDateInPast);
             }
 
+            var moneyResult = Money.Create(goalAmount, currency);
+            if (!moneyResult.IsSuccess)
+                return Result<Campaign>.Failure(moneyResult.Errors);
+
+            var goalMoney = moneyResult.Value;
             // A new campaign starts with zero raised amount.
-            var raisedAmount = Money.Zero(goalAmount);
+            var raisedAmount = Money.Zero(goalMoney);
+
             var campaign = new Campaign(
                 titleAr.Trim(),
                 titleEn.Trim(),
-                descriptionAr.Trim(),
-                descriptionEn.Trim(),
-                goalAmount,
+                descriptionAr?.Trim(),
+                descriptionEn?.Trim(),
+                goalMoney,
                 raisedAmount,
                 endDate,
                 categoryId,
@@ -133,6 +143,10 @@ namespace DonationHub.Domain.Entities.Campaigns
         /// <returns></returns>
         public Result ChangeEndDate(DateTimeOffset newEndDate, DateTimeOffset nowUtc)
         {
+            if (Status != CampaignStatus.Active)
+            {
+                return Result.Failure(CampaignErrors.NotActive);
+            }
             if (newEndDate <= nowUtc)
             {
                 return Result.Failure(
@@ -150,7 +164,13 @@ namespace DonationHub.Domain.Entities.Campaigns
         /// <param name="newGoalAmount"></param>
         /// <returns></returns>
         public Result ChangeGoalAmount(Money newGoalAmount, DateTimeOffset updatedAtUtc)
-        { 
+        {
+
+            if (Status != CampaignStatus.Active)
+            {
+                return Result.Failure(CampaignErrors.NotActive);
+            }
+
             ArgumentNullException.ThrowIfNull(newGoalAmount);
 
             if (newGoalAmount.Amount <= 0)
@@ -161,7 +181,7 @@ namespace DonationHub.Domain.Entities.Campaigns
 
             var comparisonResult = newGoalAmount.IsGreaterThanOrEqualTo(RaisedAmount);
 
-            if (comparisonResult.IsError) 
+            if (comparisonResult.IsError)
             {
                 return Result.Failure(comparisonResult.Errors);
 
@@ -180,7 +200,7 @@ namespace DonationHub.Domain.Entities.Campaigns
 
         }
 
-      
+
 
         /// <summary>
         ///  Checks whether the campaign can accept a new donation.
@@ -226,11 +246,13 @@ namespace DonationHub.Domain.Entities.Campaigns
             {
                 return Result.Failure(comparisonResult.Errors);
             }
-            
+
             RaisedAmount = newRaisedAmount;
             UpdatedAtUtc = updatedAtUtc;
             // If the raised amount has reached or exceeded the goal, mark the campaign as Completed.
             // Complete only if the campaign is still Active.
+            //   هون بنقترض انه هاذ الفنكشن  المستدعي اله تاكد مسبقا من انتقال التبرع الىSucced
+            //وانه لم يسحل مرتين  لازم تكون مضمونة  هاي المسؤولية
             if (Status == CampaignStatus.Active && comparisonResult.Value)
             {
                 MarkAsCompleted();
@@ -268,5 +290,18 @@ namespace DonationHub.Domain.Entities.Campaigns
             Status = CampaignStatus.Completed;
         }
 
+
+        // Explicit Interface Implementation
+        void ISoftDeletable.Delete(DateTimeOffset deletedAtUtc)
+        {
+            IsDeleted = true;
+            DeletedAtUtc = deletedAtUtc;
+        }
+
+        void ISoftDeletable.Restore()
+        {
+            IsDeleted = false;
+            DeletedAtUtc = null;
+        }
     }
 }

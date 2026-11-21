@@ -62,7 +62,8 @@ namespace DonationHub.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TitleAr")
                         .IsRequired()
@@ -80,6 +81,8 @@ namespace DonationHub.Infrastructure.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("Status", "EndDate");
 
                     b.ToTable("Campaigns", (string)null);
                 });
@@ -146,11 +149,13 @@ namespace DonationHub.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ReceiptNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 
@@ -207,6 +212,7 @@ namespace DonationHub.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("TokenHash")
@@ -248,7 +254,8 @@ namespace DonationHub.Infrastructure.Migrations
 
                     b.Property<string>("StripeCheckoutSessionId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("StripePaymentIntentId")
                         .HasColumnType("nvarchar(max)");
@@ -259,6 +266,9 @@ namespace DonationHub.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DonationId");
+
+                    b.HasIndex("StripeCheckoutSessionId")
+                        .IsUnique();
 
                     b.ToTable("PaymentAttempts", (string)null);
                 });

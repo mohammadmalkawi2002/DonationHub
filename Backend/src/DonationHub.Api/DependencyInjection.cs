@@ -13,19 +13,11 @@ namespace DonationHub.Api
     public static class DependencyInjection
     {
         public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration) 
-        {
-            //Register DonationOptions configuration:
-            services.AddOptions<DonationOptions>()
-                .BindConfiguration(DonationOptions.SectionName)
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
-
-
+        { 
             services.AddCustomProblemDetails()
                     .AddCustomApiVersioning()
                     .AddExceptionHandling()
                     .AddControllerWithJsonConfiguration()
-                    .AddValidation()
                     .AddIdentityInfrastructure();
 
             return services;
@@ -126,11 +118,6 @@ namespace DonationHub.Api
         }
 
        
-
-        public static IServiceCollection AddValidation(this IServiceCollection services)
-        {
-            return services;
-        }
         public static IServiceCollection AddExceptionHandling(this IServiceCollection services)
         {
             services.AddExceptionHandler<GlobalExceptionHandler>();

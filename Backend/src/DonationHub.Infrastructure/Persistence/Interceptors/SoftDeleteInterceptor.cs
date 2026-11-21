@@ -1,7 +1,7 @@
 ﻿using DonationHub.Domain.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-
+using Microsoft.EntityFrameworkCore.Metadata;
 namespace DonationHub.Infrastructure.Persistence.Interceptors
 {
     public sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
@@ -40,6 +40,18 @@ namespace DonationHub.Infrastructure.Persistence.Interceptors
                 entry.Entity.Delete(nowUtc); // Mark the entity as soft-deleted
 
                 entry.State = EntityState.Modified; // Change the state to Modified so that EF Core updates the entity instead of deleting it
+
+                foreach (var reference in entry.References)
+                {
+                    var targetEntry = reference.TargetEntry;
+
+                    if (targetEntry is not null &&
+                        targetEntry.Metadata.IsOwned() &&
+                        targetEntry.State == EntityState.Deleted)
+                    {
+                        targetEntry.State = EntityState.Unchanged;
+                    }
+                }
             }
         }
     }

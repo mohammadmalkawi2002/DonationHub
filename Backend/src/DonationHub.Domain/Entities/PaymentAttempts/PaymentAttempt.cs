@@ -28,6 +28,7 @@ namespace DonationHub.Domain.Entities.PaymentAttempts
 
         public string StripeCheckoutSessionId { get; private set; } = string.Empty;
 
+
         public string? StripePaymentIntentId { get; private set; }
 
         public Money Amount { get; private set; } = null!;
@@ -62,6 +63,40 @@ namespace DonationHub.Domain.Entities.PaymentAttempts
 
 
 
+        public Result MarkAsSucceeded(string? stripePaymentIntentId, DateTimeOffset updatedAtUtc) 
+        {
+            if (Status != PaymentAttemptStatus.Created)
+                return Result.Failure(PaymentAttemptErrors.InvalidState);
 
+            Status = PaymentAttemptStatus.Succeeded;
+            //يتم تعيينه عند نجاح الدفع , ااذا كانت قيمته متوفرة
+            StripePaymentIntentId = stripePaymentIntentId;
+            UpdatedAtUtc = updatedAtUtc;
+
+            return Result.Success();
+        }
+
+        public Result MarkAsFailed(string? failureCode,DateTimeOffset updatedAtUtc) 
+        {
+            if (Status != PaymentAttemptStatus.Created)
+                return Result.Failure(PaymentAttemptErrors.InvalidState);
+
+            Status = PaymentAttemptStatus.Failed;
+            FailureCode = failureCode;
+            UpdatedAtUtc = updatedAtUtc;
+            return Result.Success();
+        }
+
+
+        public Result MarkAsExpired(DateTimeOffset updatedAtUtc)
+        {
+            if (Status != PaymentAttemptStatus.Created)
+                return Result.Failure(PaymentAttemptErrors.InvalidState);
+
+            Status = PaymentAttemptStatus.Expired;
+            UpdatedAtUtc = updatedAtUtc;
+
+            return Result.Success();
+        }
     }
 }

@@ -25,7 +25,11 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
 
             builder.Property(x => x.CreatedAtUtc).IsRequired();
             builder.Property(x => x.ExpiresAt).IsRequired();
-            builder.Property(x => x.RevokedAt);
+
+            // Prevents concurrent refresh requests from revoking the same token successfully.
+            builder.Property(x => x.RevokedAt)
+                .IsConcurrencyToken();
+
             builder.Property(x => x.ReplacedByTokenId);
 
             builder.HasOne<ApplicationUser>()

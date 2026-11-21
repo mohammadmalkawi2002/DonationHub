@@ -37,11 +37,11 @@ namespace DonationHub.Domain.ValueObjects
         /// <returns></returns>
         public static Result<Money> Create(decimal amount, string currency) 
         { 
-            if(amount<=0)
-                return Result<Money>.Failure(Error.Validation("Money.AmountMustBePositive", "Money amount must be greater than zero."));
+            if(amount<0)
+                return Result<Money>.Failure(MoneyErrors.AmountCannotBeNegative);
 
             if(!TryNormalizeCurrency(currency, out var normalizedCurrency))
-                return Result<Money>.Failure(Error.Validation("Money.InvalidCurrency", "Invalid currency code."));
+                return Result<Money>.Failure(MoneyErrors.InvalidCurrency);
             
             return Result<Money>.Success(new Money (amount, normalizedCurrency));
         }
@@ -100,11 +100,11 @@ namespace DonationHub.Domain.ValueObjects
         /// </summary>
         /// <param name="currencyBasis"></param>
         /// <returns></returns>
-        internal static Money Zero(Money currencyBasis)
+        internal static Money Zero(Money money)
         {
-            ArgumentNullException.ThrowIfNull(currencyBasis);
+            ArgumentNullException.ThrowIfNull(money);
 
-            return new Money(0, currencyBasis.Currency);
+            return new Money(0, money.Currency);
         }
 
         /// <summary>

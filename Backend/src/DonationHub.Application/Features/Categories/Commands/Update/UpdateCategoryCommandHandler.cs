@@ -19,9 +19,8 @@ namespace DonationHub.Application.Features.Categories.Commands.Update
     {
         public async Task<Result> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken)
         {
-            
-            var category = await categories.GetByIdAsync(request.Id, cancellationToken);
 
+            var category = await categories.GetByIdAsync(request.Id, cancellationToken);
             if (category is null)
             {
                 logger.LogWarning("Category {CategoryId} not found for update.", request.Id);
@@ -31,7 +30,7 @@ namespace DonationHub.Application.Features.Categories.Commands.Update
 
             //check if Names exist in DB but excpet this cat record
 
-            var duplicateAr = await categories.ExistsAsync(x => x.NameAr == request.NameAr.Trim() && x.Id !=request.Id, cancellationToken);
+            var duplicateAr = await categories.ExistsAsync(x => x.NameAr == request.NameAr.Trim() && x.Id != request.Id, cancellationToken);
 
             if (duplicateAr)
             {
@@ -42,12 +41,12 @@ namespace DonationHub.Application.Features.Categories.Commands.Update
                     CategoryErrors.NameArAlreadyExists);
             }
 
-            var duplicateEn = await categories.ExistsAsync(x => x.NameEn == request.NameEn.Trim() && x.Id!=request.Id, cancellationToken);
+            var duplicateEn = await categories.ExistsAsync(x => x.NameEn == request.NameEn.Trim() && x.Id != request.Id, cancellationToken);
 
             if (duplicateEn)
             {
                 logger.LogWarning(
-                    "Category  {CategoryId} Update failed. English name already exists.",request.Id);
+                    "Category  {CategoryId} Update failed. English name already exists.", request.Id);
 
                 return Result.Failure(
                     CategoryErrors.NameEnAlreadyExists);
@@ -55,7 +54,7 @@ namespace DonationHub.Application.Features.Categories.Commands.Update
 
             //call update method
 
-            var updateResult= category.Update(
+            var updateResult = category.Update(
                 request.NameAr,
                 request.NameEn,
                 request.DescriptionAr,

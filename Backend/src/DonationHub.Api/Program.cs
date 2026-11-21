@@ -1,7 +1,10 @@
 using DonationHub.Api;
 using DonationHub.Application;
+using DonationHub.Application.Common.Options;
 using DonationHub.Infrastructure;
+using DonationHub.Infrastructure.Identity.Jwt;
 using DonationHub.Infrastructure.Persistence.Seed;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +18,12 @@ builder.Services
     
 
 var app = builder.Build();
+
+// Validate Options before Database Seeding.:
+_ = app.Services.GetRequiredService<IOptions<JwtOptions>>().Value;
+_ = app.Services.GetRequiredService<IOptions<DonationOptions>>().Value;
+_ = app.Services.GetRequiredService<IOptions<SeedAdminOptions>>().Value;
+_ = app.Services.GetRequiredService<IOptions<DevelopmentSeedOptions>>().Value;
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

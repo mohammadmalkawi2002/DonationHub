@@ -17,29 +17,27 @@ namespace DonationHub.Application.Features.Categories.Queries.GetById
     {
         public async Task<Result<CategoryDto>> Handle(GetCategoryByIdQuery query, CancellationToken cancellationToken)
         {
-            var category = await dbContext.Categories
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(c => c.Id == query.Id, cancellationToken);
-
-            if(category is null) 
+            var categoryDto = await dbContext.Categories
+                                         .AsNoTracking()
+                                         .Where(c => c.Id == query.Id)
+                                         .Select(c => new CategoryDto(
+                                             c.Id,
+                                             c.NameAr,
+                                             c.NameEn,
+                                             c.DescriptionAr,
+                                             c.DescriptionEn,
+                                             c.CreatedAtUtc,
+                                             c.UpdatedAtUtc))
+                                         .FirstOrDefaultAsync(cancellationToken);
+            if (categoryDto is null)
             {
-                logger.LogWarning("Category with id {CategoryId} was not found",query.Id );
+                logger.LogWarning("Category with id {CategoryId} was not found", query.Id);
 
                 return Result<CategoryDto>.Failure(CategoryErrors.NotFound);
 
             }
 
-            var result = new CategoryDto(
-                category.Id,
-                category.NameAr,
-                category.NameEn,
-                category.DescriptionAr,
-                category.DescriptionEn,
-                category.CreatedAtUtc,
-                category.UpdatedAtUtc);
-
-            return Result<CategoryDto>.Success(result);
-
+            return Result<CategoryDto>.Success(categoryDto);
         }
     }
 }

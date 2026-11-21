@@ -22,12 +22,14 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
             builder.Property(x => x.DonorUserId).IsRequired();
 
             builder.Property(x => x.Status)
-                .HasConversion<string>()
-                .IsRequired();
+                    .HasConversion<string>()
+                    .HasMaxLength(20)
+                    .IsRequired();
 
             builder.Property(x => x.CompletedAt);
             builder.Property(x => x.FailureReason);
-            builder.Property(x => x.ReceiptNumber);
+            builder.Property(x => x.ReceiptNumber)
+                    .HasMaxLength(50);
             builder.Property(x => x.ReceiptFileName);
 
             builder.OwnsOne(x => x.Amount, money =>

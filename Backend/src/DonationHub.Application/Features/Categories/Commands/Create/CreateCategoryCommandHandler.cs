@@ -14,14 +14,14 @@ namespace DonationHub.Application.Features.Categories.Commands.Create
         IGenericRepository<Category> categories,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
-        ILogger<CreateCategoryCommandHandler> logger) 
+        ILogger<CreateCategoryCommandHandler> logger)
         : IRequestHandler<CreateCategoryCommand, Result<CategoryDto>>
     {
         public async Task<Result<CategoryDto>> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
         {
 
-           //Create Category through the domain factory and check the result. 
-         //why i call create first:Cheap checks before expensive ones. Domain validation is in-memory, so invalid input never costs a DB query.
+            //Create Category through the domain factory and check the result. 
+            //why i call create first:Cheap checks before expensive ones. Domain validation is in-memory, so invalid input never costs a DB query.
 
             var now = timeProvider.GetUtcNow();
             var categoryResult = Category.Create(
@@ -35,13 +35,8 @@ namespace DonationHub.Application.Features.Categories.Commands.Create
                 return Result<CategoryDto>.Failure(categoryResult.Errors);
 
             var category = categoryResult.Value;
-
-
-
             //  Check names uniqueness.
-
-            var duplicateAr = await categories.ExistsAsync(x => x.NameAr==category.NameAr,cancellationToken);
-
+            var duplicateAr = await categories.ExistsAsync(x => x.NameAr == category.NameAr, cancellationToken);
             if (duplicateAr)
             {
                 logger.LogWarning(
@@ -51,7 +46,7 @@ namespace DonationHub.Application.Features.Categories.Commands.Create
                     CategoryErrors.NameArAlreadyExists);
             }
 
-            var duplicateEn = await categories.ExistsAsync(x => x.NameEn == category.NameEn,cancellationToken);
+            var duplicateEn = await categories.ExistsAsync(x => x.NameEn == category.NameEn, cancellationToken);
 
             if (duplicateEn)
             {
@@ -63,7 +58,7 @@ namespace DonationHub.Application.Features.Categories.Commands.Create
             }
 
             await categories.AddAsync(category, cancellationToken);
-           
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             logger.LogInformation(
@@ -80,7 +75,7 @@ namespace DonationHub.Application.Features.Categories.Commands.Create
                 category.UpdatedAtUtc);
 
             return Result<CategoryDto>.Success(result);
-            
+
         }
     }
 }

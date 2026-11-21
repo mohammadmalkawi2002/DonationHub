@@ -14,7 +14,13 @@ namespace DonationHub.Application
         public static IServiceCollection AddApplicationServices(
             this IServiceCollection services)
         {
-          
+
+            //Register DonationOptions configuration:
+            services.AddOptions<DonationOptions>()
+                .BindConfiguration(DonationOptions.SectionName)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
             services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
             services.AddMediatR(cfg => 

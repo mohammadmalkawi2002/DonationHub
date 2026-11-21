@@ -20,7 +20,8 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
             builder.Property(x => x.DonationId).IsRequired();
 
             builder.Property(x => x.StripeCheckoutSessionId)
-                .IsRequired();
+                   .HasMaxLength(255)
+                   .IsRequired();
 
             builder.Property(x => x.StripePaymentIntentId);
 
@@ -49,10 +50,10 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
          .HasForeignKey(x => x.DonationId)
          .OnDelete(DeleteBehavior.Restrict);
 
-
+            builder.HasIndex(x => x.StripeCheckoutSessionId).IsUnique();
             //later we can add indexes to improve query performance, but for now, we will leave them commented out
             //builder.HasIndex(x => x.DonationId);
-            //builder.HasIndex(x => x.StripeCheckoutSessionId).IsUnique();
+            //
             //builder.HasIndex(attempt => attempt.StripePaymentIntentId);
 
 

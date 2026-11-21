@@ -207,6 +207,8 @@ Configure the required secrets:
 ```bash
 dotnet user-secrets set "SeedAdmin:Password" "Your_Admin_Password" --project src/DonationHub.Api
 
+dotnet user-secrets set "SeedAdmin:Email" "Your_Admin_Email" --project src/DonationHub.Api
+
 dotnet user-secrets set "Jwt:SecretKey" "Your_SecretKey_at_least_32_characters" --project src/DonationHub.Api
 
 dotnet user-secrets set "DevelopmentSeed:Donor:Password" "Your_Donor_Password" --project src/DonationHub.Api
@@ -220,8 +222,7 @@ The initial Admin account settings and development test-user information are con
 
 | File | Configuration |
 |------|---------------|
-| `appsettings.json` | Initial Admin configuration. |
-| `appsettings.Development.json` | Development test-user configuration. |
+| `appsettings.json` | 	Initial Admin and Development test-user configuration . |
 
 Passwords, the JWT signing key, and the database connection string should be supplied through User Secrets or another secure configuration provider.
 
