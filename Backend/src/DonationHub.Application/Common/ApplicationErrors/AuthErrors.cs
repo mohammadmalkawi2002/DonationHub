@@ -20,7 +20,12 @@ namespace DonationHub.Application.Common.ApplicationErrors
             Error.Conflict("Auth.EmailAlreadyExists", "An account with this email already exists.");
 
         public static Error AccountDeactivated =>
-            Error.Forbidden("Auth.AccountDeactivated", "Deactivated user logs in or refreshes .");
+            Error.Forbidden("Auth.AccountDeactivated", "This account is deactivated.");
+
+        public static Error Forbidden =>
+       Error.Forbidden(
+           "Auth.Forbidden",
+           "You are not allowd to perform this action.");
     }
 
 }

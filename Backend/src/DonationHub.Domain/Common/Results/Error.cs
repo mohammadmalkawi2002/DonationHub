@@ -7,11 +7,12 @@ namespace DonationHub.Domain.Common.Results
     public readonly record struct Error 
     {
 
-        private Error(string code, string description, ErrorKind type)
+        private Error(string code, string description, ErrorKind type, string? propertyName = null)
         {
             Code = code;
             Description = description;
             Type = type;
+            PropertyName = propertyName;
         }
 
         public string Code { get; }
@@ -19,6 +20,8 @@ namespace DonationHub.Domain.Common.Results
         public string Description { get; }
 
         public ErrorKind Type { get; }
+        public string? PropertyName { get; }
+
 
         public static Error Failure(string code = nameof(Failure), string description = "General failure.")
             => new(code, description, ErrorKind.Failure);
@@ -26,8 +29,8 @@ namespace DonationHub.Domain.Common.Results
         public static Error Unexpected(string code = nameof(Unexpected), string description = "Unexpected error.")
             => new(code, description, ErrorKind.Unexpected);
 
-        public static Error Validation(string code = nameof(Validation), string description = "Validation error")
-            => new(code, description, ErrorKind.Validation);
+        public static Error Validation(string code = nameof(Validation), string description = "Validation error", string? propertyName = null)
+            => new(code, description, ErrorKind.Validation,propertyName);
 
         public static Error Conflict(string code = nameof(Conflict), string description = "Conflict error")
             => new(code, description, ErrorKind.Conflict);

@@ -16,5 +16,14 @@ namespace DonationHub.Domain.ValueObjects
             Error.Validation(
                 "Money.InvalidCurrency",
                 "Invalid currency code.");
+
+        public static readonly Error NullOther = 
+            Error.Validation("Money.NullOther", "Cannot add null Money value.");
+        public static readonly Error CurrencyMismatch =
+            Error.UnprocessableEntity("Money.CurrencyMismatch", "Money values must use the same currency.");
+
+        public static readonly Error OtherRequired = Error.Validation(
+                        "Money.OtherRequired",
+                        "The other money value is required.");
     }
 }

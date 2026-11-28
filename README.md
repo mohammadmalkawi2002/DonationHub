@@ -22,10 +22,12 @@ A backend REST API for managing charitable campaigns and donations.
 9. [📚 API Documentation & Versioning](#api-documentation--versioning)
 10. [⚠️ Global Exception Handling & RFC 9457 ProblemDetails](#global-exception-handling--rfc-9457-problemdetails)
 11. [✨ Key Implementation Highlights](#key-implementation-highlights)
-12. [🏗️ Design Decisions](#design-decisions)
-13. [🎯 Sprint 1 & Sprint 2 Scope](#sprint-1--sprint-2-scope)
+12. [🧪 Automated Testing](#automated-testing)
+13. [🏗️ Design Decisions](#design-decisions)
+14. [🎯 Sprint 1 & Sprint 2 Scope](#sprint-1--sprint-2-scope)
 
 <a id="overview"></a>
+
 ## 📖 Overview
 
 DonationHub is a backend REST API platform designed to manage charitable fundraising campaigns and donations.
@@ -35,7 +37,7 @@ The platform connects donors with charitable campaigns, allowing them to browse 
 ### User Roles
 
 | Role | Responsibilities |
-|------|------------------|
+| ------ | ------------------ |
 | **Anonymous** | Browse active campaigns, view campaign details, categories, and success stories, and register or log in. |
 | **Donor** | Browse campaigns, make donations, view personal donation history, download receipts, and manage their profile. |
 | **Campaign Manager** | Perform donor operations and create, update, close, and soft-delete their own campaigns. |
@@ -45,6 +47,7 @@ The platform connects donors with charitable campaigns, allowing them to browse 
 > **Project scope:** DonationHub is a backend-only solution. The frontend is outside the project scope, and Stripe is intended to operate in test mode rather than process real payments.
 
 <a id="prerequisites"></a>
+
 ## 📋 Prerequisites
 
 Before running the project, make sure you have:
@@ -54,89 +57,104 @@ Before running the project, make sure you have:
 - Git
 
 <a id="project-structure"></a>
+
 ## 📁 Project Structure
 
 The solution follows Clean Architecture and is organized into four projects:
 
 | Project | Responsibility |
-|---------|----------------|
+| --------- | ---------------- |
 | **DonationHub.Api** | HTTP entry point, controllers, request contracts, API versioning, and OpenAPI configuration. |
 | **DonationHub.Application** | Application use cases organized by features, CQRS handlers, validation, and application abstractions. |
 | **DonationHub.Domain** | Core business entities, value objects, enums, domain errors, and Result abstractions. |
 | **DonationHub.Infrastructure** | Persistence, EF Core configurations, repositories, Identity, JWT, migrations, and database seeding. |
 
 ```text
-DonationHub/
-└── src/
-    ├── DonationHub.Api/
-    │   ├── Contracts/
-    │   │   ├── Admin/
-    │   │   ├── Auth/
-    │   │   └── Category/
-    │   ├── Controllers/
-    │   ├── Infrastructure/
-    │   ├── OpenApi/
-    │   │   └── Transformers/
-    │   ├── Properties/
-    │   └── Services/
-    │
-    ├── DonationHub.Application/
-    │   ├── Common/
-    │   │   ├── ApplicationErrors/
-    │   │   ├── Behaviours/
-    │   │   ├── Interfaces/
-    │   │   └── Options/
-    │   └── Features/
-    │       ├── Admin/
-    │       │   └── StaffManagement/
-    │       │       ├── Commands/
-    │       │       │   └── CreateStaff/
-    │       │       └── Dtos/
-    │       ├── Categories/
-    │       │   ├── Commands/
-    │       │   │   ├── Create/
-    │       │   │   ├── Delete/
-    │       │   │   └── Update/
-    │       │   ├── Dtos/
-    │       │   └── Queries/
-    │       │       ├── GetAll/
-    │       │       └── GetById/
-    │       └── SecurityManager/
-    │           ├── Authentication/
-    │           │   ├── Commands/
-    │           │   │   ├── ChangePassword/
-    │           │   │   ├── Login/
-    │           │   │   ├── Logout/
-    │           │   │   ├── Refresh/
-    │           │   │   └── Register/
-    │           │   ├── DTOs/
-    │           │   └── Queries/
-    │           │       └── Me/
-    │           └── Authorization/
-    │
-    ├── DonationHub.Domain/
-    │   ├── Common/
-    │   │   ├── Interfaces/
-    │   │   └── Results/
-    │   │       └── Abstractions/
-    │   ├── Entities/
-    │   │   ├── Campaigns/
-    │   │   ├── Categories/
-    │   │   ├── Donations/
-    │   │   ├── Identity/
-    │   │   └── PaymentAttempts/
-    │   ├── Enums/
-    │   └── ValueObjects/
-    │
-    └── DonationHub.Infrastructure/
-        ├── Identity/
-        │   └── Jwt/
-        ├── Migrations/
-        └── Persistence/
-            ├── Configurations/
-            ├── Interceptors/
-            ├── Repositories/
-            └── Seed/
+├── src
+│   ├── DonationHub.Api
+│   │   ├── Contracts
+│   │   │   ├── Admin
+│   │   │   ├── Auth
+│   │   │   ├── Campaign
+│   │   │   └── Category
+│   │   ├── Controllers
+│   │   ├── Infrastructure
+│   │   ├── OpenApi
+│   │   │   └── Transformers
+│   │   ├── Properties
+│   │   └── Services
+│   ├── DonationHub.Application
+│   │   ├── Common
+│   │   │   ├── ApplicationErrors
+│   │   │   ├── Behaviours
+│   │   │   ├── Constants
+│   │   │   ├── Interfaces
+│   │   │   ├── Model
+│   │   │   └── Options
+│   │   └── Features
+│   │       ├── Admin
+│   │       │   └── StaffManagement
+│   │       │       ├── Commands
+│   │       │       │   └── CreateStaff
+│   │       │       └── Dtos
+│   │       ├── Campaigns
+│   │       │   ├── Commands
+│   │       │   │   ├── Cancel
+│   │       │   │   ├── Create
+│   │       │   │   ├── Delete
+│   │       │   │   └── Update
+│   │       │   ├── Dtos
+│   │       │   └── Queries
+│   │       │       ├── GetById
+│   │       │       ├── GetList
+│   │       │       └── GetSuccessStories
+│   │       ├── Categories
+│   │       │   ├── Commands
+│   │       │   │   ├── Create
+│   │       │   │   ├── Delete
+│   │       │   │   └── Update
+│   │       │   ├── Dtos
+│   │       │   └── Queries
+│   │       │       ├── GetAll
+│   │       │       └── GetById
+│   │       └── SecurityManager
+│   │           ├── Authentication
+│   │           │   ├── Commands
+│   │           │   │   ├── ChangePassword
+│   │           │   │   ├── Login
+│   │           │   │   ├── Logout
+│   │           │   │   ├── Refresh
+│   │           │   │   └── Register
+│   │           │   ├── DTOs
+│   │           │   └── Queries
+│   │           │       └── Me
+│   │           └── Authorization
+│   ├── DonationHub.Domain
+│   │   ├── Common
+│   │   │   ├── Interfaces
+│   │   │   └── Results
+│   │   │       └── Abstractions
+│   │   ├── Entities
+│   │   │   ├── Campaigns
+│   │   │   ├── Categories
+│   │   │   ├── Donations
+│   │   │   ├── Identity
+│   │   │   └── PaymentAttempts
+│   │   ├── Enums
+│   │   └── ValueObjects
+│   └── DonationHub.Infrastructure
+│       ├── Identity
+│       │   └── Jwt
+│       ├── Migrations
+│       └── Persistence
+│           ├── Configurations
+│           ├── Interceptors
+│           ├── Repositories
+│           └── Seed
+└── tests
+    └── DonationHub.UnitTests
+        ├── Application
+        └── Domain
 ```
 
 ### DonationHub.Domain
@@ -144,7 +162,7 @@ DonationHub/
 Contains the core business model and domain rules.
 
 - **Common:** Base entity, value object, soft-delete abstraction, and Result Pattern types.
-- **Entities:** Domain entities such as `Category`, `Campaign`, `Donation`, `RefreshToken`, and `PaymentAttempt`.
+- **Entities:** Domain entities organized into `Campaigns`, `Categories`, `Donations`, `Identity`, and `PaymentAttempts`.
 - **Enums:** Domain status enumerations.
 - **ValueObjects:** Value objects such as `Money`.
 
@@ -157,6 +175,8 @@ Contains application use cases and business orchestration.
 - **Common/Interfaces:** Abstractions such as `IAppDbContext`, `IGenericRepository`, `IUnitOfWork`, and identity-related interfaces.
 - **Common/Options:** Configuration options such as `DonationOptions`.
 - **Common/Behaviours:** MediatR pipeline behaviors, including automatic validation.
+- **Common/Constants:** Shared application constants, including supported languages.
+- **Common/Model:** Shared application models such as `PagedList`.
 - **Features:** Feature-based folders containing commands, queries, handlers, validators, and DTOs.
 
 ### DonationHub.Infrastructure
@@ -179,7 +199,15 @@ The API entry point and HTTP presentation layer.
 - **OpenApi/Transformers:** OpenAPI document transformers.
 - **Services:** API-level services such as the current-user implementation.
 
+### DonationHub.UnitTests
+
+Contains automated unit tests for the application and domain layers.
+
+- **Application:** Tests for application handlers and validation.
+- **Domain:** Tests for domain entities, calculations, and value objects.
+
 <a id="getting-started"></a>
+
 ## 🚀 Getting Started
 
 ### Clone the Repository
@@ -190,6 +218,7 @@ cd DonationHub/Backend
 ```
 
 <a id="configuration--user-secrets"></a>
+
 ## 🔐 Configuration & User Secrets
 
 ### User Secrets
@@ -222,7 +251,7 @@ The initial Admin account settings and development test-user information are con
 
 | File | Configuration |
 |------|---------------|
-| `appsettings.json` | 	Initial Admin and Development test-user configuration . |
+| `appsettings.json` |  Initial Admin and Development test-user configuration . |
 
 Passwords, the JWT signing key, and the database connection string should be supplied through User Secrets or another secure configuration provider.
 
@@ -247,7 +276,7 @@ The required default configuration is:
 ```
 
 | Setting | Default | Description |
-|---------|---------|-------------|
+| --------- | --------- | ------------- |
 | `MinAmount` | `1.00` | Minimum donation amount. |
 | `MaxAmount` | `10000.00` | Maximum donation amount. |
 | `PendingTimeoutMinutes` | `30` | Pending donation timeout in minutes. |
@@ -276,6 +305,7 @@ services.AddOptions<DonationOptions>()
 `ValidateOnStart()` ensures invalid configuration is detected during application startup.
 
 <a id="database-setup"></a>
+
 ## 🗄️ Database Setup
 
 DonationHub uses Entity Framework Core with SQL Server and a code-first migration approach.
@@ -286,21 +316,24 @@ Apply the existing migrations to create or update the database:
 dotnet ef database update --project src/DonationHub.Infrastructure --startup-project src/DonationHub.Api
 ```
 
-The initial migration is:
+The database schema is managed through the following migrations:
 
 ```text
 20261110212708_InitialCreate
+20261121154606_UpdateCampaignDonationRefreshTokenAndPaymentAttemptConfigurations
+20261122212015_UpdateCampaignLengths
 ```
 
 The database is automatically seeded when the application starts successfully.
 
 <a id="database-seeding"></a>
+
 ## 🌱 Database Seeding
 
 DonationHub implements database seeding in the Infrastructure layer. Seeding is divided into three classes with separate responsibilities:
 
 | Class | Responsibility |
-|-------|----------------|
+| ------- | ---------------- |
 | `DatabaseSeeder` | Coordinates the seeding process according to the current environment. |
 | `InitialDataSeeder` | Creates the required roles and initial Admin account in all environments. |
 | `DevelopmentSeeder` | Creates development test users and sample categories in the Development environment only. |
@@ -353,6 +386,7 @@ Categories are created through the `Category.Create` domain method and persisted
 - Startup failures are logged at the application startup boundary and rethrown. These failures are separate from HTTP exception handling because they occur before the application starts processing requests.
 
 <a id="running-the-api"></a>
+
 ## ▶️ Running the API
 
 Run the API project:
@@ -372,6 +406,7 @@ https://localhost:7141
 The actual port may differ depending on your local launch configuration.
 
 <a id="api-documentation--versioning"></a>
+
 ## 📚 API Documentation & Versioning
 
 DonationHub uses Scalar with OpenAPI to provide interactive API documentation and allow developers to explore and test API endpoints, including protected endpoints that require JWT Bearer authentication.
@@ -436,20 +471,24 @@ A successful response returns the authenticated user's profile information, incl
 > Protected endpoints require a valid JWT access token.
 
 <a id="global-exception-handling--rfc-9457-problemdetails"></a>
+
 ## ⚠️ Global Exception Handling & RFC 9457 ProblemDetails
 
 DonationHub implements centralized exception handling using ASP.NET Core's `IExceptionHandler`.
 
 The exception handler catches unexpected, unhandled exceptions and returns a sanitized response using the RFC 9457 Problem Details format.
 
+It also handles optimistic concurrency conflicts caused by `DbUpdateConcurrencyException`, returning an HTTP `409 Conflict` response with a specific error code and description.
+
 ### Expected and Unexpected Errors
 
 The application distinguishes between two types of failures:
 
 | Failure type | Handling |
-|--------------|----------|
+| -------------- | ---------- |
 | Expected failures | Represented through the Result Pattern and returned by application operations. |
-| Unexpected exceptions | Handled centrally by `GlobalExceptionHandler`. |
+| Concurrency conflicts | Handled centrally by `GlobalExceptionHandler` and returned as HTTP `409 Conflict`. |
+| Unexpected exceptions | Handled centrally by `GlobalExceptionHandler` and returned as HTTP `500 Internal Server Error`. |
 
 Both expected Result failures and unexpected exceptions are returned using:
 
@@ -462,7 +501,7 @@ application/problem+json
 Error responses include additional fields required by the API specification:
 
 | Field | Description |
-|-------|-------------|
+| ------- | ------------- |
 | `type` | URI identifying the HTTP status. |
 | `title` | Description of the error. |
 | `status` | HTTP status code. |
@@ -486,6 +525,8 @@ Example response for a business error:
 
 Unexpected exceptions are logged with their full details and stack traces.
 
+Concurrency conflicts are logged as warnings, while other unexpected exceptions are logged as errors.
+
 The HTTP response does not expose internal implementation details. In particular, a `500` response must not include:
 
 - Exception messages.
@@ -499,6 +540,7 @@ Validation failures additionally include an `errors` field containing the releva
 The HTTP status code for expected failures is determined by the application's `ErrorKind` mapping.
 
 <a id="key-implementation-highlights"></a>
+
 ## ✨ Key Implementation Highlights
 
 This section presents selected implementation details that demonstrate how the project's architectural patterns are applied.
@@ -531,11 +573,63 @@ Errors are represented using a strongly typed `Error` record containing a code, 
 ```csharp
 public readonly record struct Error
 {
+    private Error(
+        string code,
+        string description,
+        ErrorKind type,
+        string? propertyName = null)
+    {
+        Code = code;
+        Description = description;
+        Type = type;
+        PropertyName = propertyName;
+    }
+
     public string Code { get; }
     public string Description { get; }
     public ErrorKind Type { get; }
+    public string? PropertyName { get; }
+
+    public static Error Failure(string code, string description)
+        => new(code, description, ErrorKind.Failure);
+
+    public static Error Unexpected(string code, string description)
+        => new(code, description, ErrorKind.Unexpected);
+
+    public static Error Validation(
+        string code,
+        string description,
+        string? propertyName = null)
+        => new(code, description, ErrorKind.Validation, propertyName);
+
+    public static Error Conflict(string code, string description)
+        => new(code, description, ErrorKind.Conflict);
+
+    public static Error NotFound(string code, string description)
+        => new(code, description, ErrorKind.NotFound);
+
+    public static Error Unauthorized(string code, string description)
+        => new(code, description, ErrorKind.Unauthorized);
+
+    public static Error Forbidden(string code, string description)
+        => new(code, description, ErrorKind.Forbidden);
+
+    public static Error UnprocessableEntity(string code, string description)
+        => new(code, description, ErrorKind.UnprocessableEntity);
+
+    public static Error PayloadTooLarge(string code, string description)
+        => new(code, description, ErrorKind.PayloadTooLarge);
+
+    public static Error TooManyRequests(string code, string description)
+        => new(code, description, ErrorKind.TooManyRequests);
+
+    public static Error Create(int type, string code, string description)
+        => new(code, description, (ErrorKind)type);
 }
 ```
+
+- `PropertyName` optionally associates an error with a specific request property, particularly for validation errors.
+- Static factory methods provide a consistent way to create errors with the appropriate `ErrorKind`.
 
 The `ErrorKind` enum classifies errors such as:
 
@@ -583,28 +677,72 @@ The API layer uses the mapped status code to create a `ProblemDetails` response 
 Unexpected exceptions are handled through `IExceptionHandler`.
 
 ```csharp
-public async ValueTask<bool> TryHandleAsync(
-    HttpContext httpContext,
-    Exception exception,
-    CancellationToken cancellationToken)
-{
-    logger.LogError(exception,
-        "Unhandled exception. TraceId: {TraceId}",
-        Activity.Current?.Id ?? httpContext.TraceIdentifier);
+  public async ValueTask<bool> TryHandleAsync(
+      HttpContext httpContext,
+      Exception exception,
+      CancellationToken cancellationToken)
+  {
 
-    httpContext.Response.StatusCode =
-        StatusCodes.Status500InternalServerError;
+      // Handle optimistic concurrency conflicts and Map it  HTTP 409 Conflict..:
+      if (exception is DbUpdateConcurrencyException concurrencyException)
+      {
+          // Identify the conflicting entity and map it to the appropriate error.
+          var isCampaignConflict = concurrencyException.Entries
+              .Any(entry => entry.Entity is Campaign);
 
-    return await problemDetailsService.TryWriteAsync(
-        new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = { Status = 500 }
-        });
-}
+          var code = isCampaignConflict
+                  ? CampaignErrors.ConcurrencyConflict.Code
+                  : "Resource.ConcurrencyConflict";
+
+          var description = isCampaignConflict
+                           ? CampaignErrors.ConcurrencyConflict.Description
+                           : "The resource was modified by another request.";
+          logger.LogWarning(
+              exception,
+              "Concurrency conflict detected. Code: {Code}. TraceId: {TraceId}",
+              code,
+              Activity.Current?.Id ?? httpContext.TraceIdentifier);
+
+          httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+
+          var problemDetails = new ProblemDetails
+          {
+              Status = StatusCodes.Status409Conflict,
+              Title =description
+          };
+
+          problemDetails.Extensions["code"] = code;
+
+          return await problemDetailsService.TryWriteAsync(
+              new ProblemDetailsContext
+              {
+                  HttpContext = httpContext,
+                  ProblemDetails = problemDetails
+              });
+      }
+
+
+      // Handle all other unexpected exceptions.
+      logger.LogError(
+          exception,
+          "Unhandled exception. TraceId: {TraceId}",
+          Activity.Current?.Id ?? httpContext.TraceIdentifier);
+
+      httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+      return await problemDetailsService.TryWriteAsync(
+          new ProblemDetailsContext
+          {
+              HttpContext = httpContext,
+              ProblemDetails = { Status = 500 }
+          });
+
+
+
+  }
 ```
 
-The exception is logged with its details, while the client receives a sanitized `500` response.
+Concurrency conflicts are logged as warnings and returned as sanitized `409 Conflict` responses, while other unexpected exceptions are logged as errors and returned as sanitized `500 Internal Server Error` responses.
 
 ### 5. Standardized ProblemDetails
 
@@ -643,7 +781,76 @@ This provides:
 - An application error code.
 - Sanitized server-error responses.
 
+### 6. Campaign Module & Optimistic Concurrency
+
+The Campaigns module implements campaign management and public queries using CQRS with MediatR.
+
+#### Campaign Management
+
+- **Create:** Creates campaigns with bilingual content, a goal amount, an end date, and a category. New campaigns start with `Active` status and zero raised amount.
+- **Update:** Updates campaign details while enforcing domain business rules, including end-date validation, goal constraints, and final-state restrictions.
+- **Delete:** Uses soft deletion to prevent deleted campaigns from appearing in queries.
+- **Cancel:** Allows Admins to cancel active campaigns according to domain rules.
+
+#### Public Queries
+
+- **GetCampaigns:** Supports pagination, filtering by category and status, search using the current language, and sorting by creation date, end date, or raised amount.
+- **GetSuccessStories:** Returns completed campaigns and supports pagination, search using the current language, and sorting by creation date, end date, or raised amount.
+- **GetById:** Returns campaign details, including progress percentage and remaining days.
+
+#### Localization & Authorization
+
+- Public endpoints return localized campaign content based on the `Accept-Language` header, with English as the fallback.
+- Admin endpoints return both Arabic and English content.
+- Campaign management endpoints are restricted to Admins in Sprint 2.
+
+#### Optimistic Concurrency
+
+Campaign updates use EF Core `RowVersion` to prevent lost updates when multiple clients modify the same campaign.
+
+- The client sends the last received `RowVersion` when updating a campaign.
+- EF Core detects conflicting updates through `DbUpdateConcurrencyException`.
+- `GlobalExceptionHandler` handles concurrency conflicts and returns HTTP `409 Conflict` with the appropriate error code:
+  - `Campaign.ConcurrencyConflict` for campaigns.
+  - `Resource.ConcurrencyConflict` for other resources.
+
+
+<a id="automated-testing"></a>
+
+## 🧪 Automated Testing
+
+The project includes unit tests covering Domain business rules and Application use cases.
+
+### Test Coverage
+
+- **Money:** Amount validation, currency validation and normalization, addition, comparison, and equality.
+- **Campaign:** Creation, update business rules, and campaign completion after successful donations.
+- **Campaign Calculations:** Progress percentage and remaining days calculations.
+- **Application Handlers:** Authentication, campaign creation and updates, and category deletion.
+- **Validation:** Request validation and rejection of invalid requests before reaching handlers.
+
+### Test Results
+
+Run the test suite using:
+
+```bash
+dotnet test
+```
+
+Verified test results:
+
+| Metric | Result |
+| --- | ---: |
+| Test Methods | 34 |
+| Test Cases | 58 |
+| Passed | 58 |
+| Failed | 0 |
+| Skipped | 0 |
+
+All 58 test cases passed successfully on .NET 10.
+
 <a id="design-decisions"></a>
+
 ## 🏗️ Design Decisions
 
 This section documents important architectural decisions and the reasoning behind them.
@@ -663,9 +870,11 @@ This section documents important architectural decisions and the reasoning behin
 
 **Why not:** A single project or loosely defined layers can lead to tightly coupled code and make business logic harder to isolate.
 
-### 2. CQRS with MediatR
+### 2. CQRS with MediatR [12.5.0]
 
 **Decision:** Use CQRS with MediatR to separate application commands and queries.
+
+Use cases are organized into feature-based slices under `Application/Features`.
 
 Each use case is represented by a command or query with its own handler. API controllers remain thin and delegate application operations through MediatR.
 
@@ -694,8 +903,9 @@ Each use case is represented by a command or query with its own handler. API con
 
 The application distinguishes between:
 
-- **Expected errors:** Returned through `Result` or `Result<T>`.
-- **Unexpected errors:** Thrown as exceptions and handled by the global exception handler.
+- **Expected application and business errors:** Returned through `Result` or `Result<T>`.
+- **Concurrency conflicts:** Raised as `DbUpdateConcurrencyException` and handled centrally as HTTP `409 Conflict`.
+- **Other unexpected exceptions:** Handled centrally by the global exception handler and returned as HTTP `500 Internal Server Error`.
 
 **Alternative considered:** Throwing exceptions for all failures, including expected business-rule violations.
 
@@ -712,6 +922,7 @@ The application distinguishes between:
 - Provides a consistent error response format.
 - Includes `traceId` to correlate an API response with its corresponding log entry.
 - Keeps expected application failures separate from unexpected technical failures.
+- Handles optimistic concurrency conflicts separately, returning HTTP `409 Conflict` instead of treating them as generic server errors.
 
 **Alternative considered:** Handling exceptions separately inside every controller or returning raw exception details to the client.
 
@@ -756,7 +967,7 @@ The application distinguishes between:
 The responsibilities are separated as follows:
 
 | Operation | Approach |
-|-----------|----------|
+| ----------- | ---------- |
 | Add an entity | Generic Repository |
 | Retrieve an entity for modification | Generic Repository |
 | Check whether an entity exists | Generic Repository |
@@ -825,6 +1036,7 @@ For example, `DonationOptions` defines the default donation limits, pending time
 **Why not:** Direct configuration access spreads configuration dependencies across the application and makes validation and maintenance less consistent.
 
 <a id="sprint-1--sprint-2-scope"></a>
+
 ## 🎯 Sprint 1 & Sprint 2 Scope
 
 The following summarizes the implemented work covered by this documentation.

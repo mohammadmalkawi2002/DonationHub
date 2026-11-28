@@ -23,7 +23,10 @@ namespace DonationHub.Application.Features.SecurityManager.Authentication.Comman
                 .NotEmpty()
                 .WithMessage("Password is required")
                 .MinimumLength(8)
-                .WithMessage("Password must be at least 8 characters long");
+                .WithMessage("Password must be at least 8 characters long")
+              .Matches("[A-Z]").WithMessage("Password must contain an upper-case letter.")
+            .Matches("[a-z]").WithMessage("Password must contain a lower-case letter.")
+            .Matches("[0-9]").WithMessage("Password must contain a digit.");
 
             RuleFor(x => x.ConfirmPassword)
                 .NotEmpty()

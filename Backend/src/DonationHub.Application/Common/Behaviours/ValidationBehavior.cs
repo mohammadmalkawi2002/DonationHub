@@ -1,6 +1,7 @@
 ﻿using DonationHub.Domain.Common.Results;
 using DonationHub.Domain.Common.Results.Abstractions;
 using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 using System;
 using System.Collections.Generic;
@@ -8,13 +9,13 @@ using System.Text;
 
 namespace DonationHub.Application.Common.Behaviours
 {
-    public class ValidationBehavior<TRequest, TResponse>(IValidator<TRequest>? validator=null)
+    public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
         : IPipelineBehavior<TRequest, TResponse>
             where TRequest : IRequest<TResponse>
             where TResponse : IResult
     {
 
-        private readonly IValidator<TRequest>? _validator = validator;
+        private readonly IEnumerable<IValidator<TRequest>> _validators = validators;
 
 
         public async Task<TResponse> Handle(
@@ -23,26 +24,34 @@ namespace DonationHub.Application.Common.Behaviours
             CancellationToken ct)
         {
             //1 if you do not have any validator ==> stop do not complete
-            if (_validator is null)
+            if (!_validators.Any())
+            {
                 return await next(ct);
+            }
+
 
             //here: means you have validator => encapsulate the req inside a context that fluent validation understand it :
 
             var context = new ValidationContext<TRequest>(request);
 
+            // Execute all validators sequentially and collect their failures.
+            var validationFailures = new List<ValidationFailure>();
 
-            //2. execute all the validators in parallel and get the result of each validator:
 
-            var validationResult = await _validator.ValidateAsync(context, ct);
+            foreach (var validator in _validators)
+            {
+                var result = await validator.ValidateAsync(context, ct);
+                validationFailures.AddRange(result.Errors);
+            }
 
 
             //3. get all the errors from all the validators and convert them to a list of Error (custom):
-            var errors = validationResult.Errors
-                .Select(error => Error.Validation(
-                    code: error.PropertyName,
-                    description: error.ErrorMessage))
+          
+            var errors = validationFailures.Select(error => Error.Validation(
+                code: "Validation.Failed",
+                description: error.ErrorMessage,
+                propertyName: error.PropertyName))
                 .ToList();
-
 
             if (errors.Count == 0)
             {

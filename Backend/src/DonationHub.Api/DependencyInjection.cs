@@ -24,7 +24,7 @@ namespace DonationHub.Api
 
         }
 
-        //TODO: check it later for enum
+        
         public static IServiceCollection AddControllerWithJsonConfiguration(this IServiceCollection services)
         {
             services.AddControllers().AddJsonOptions(options => {
@@ -126,8 +126,10 @@ namespace DonationHub.Api
 
         public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services)
         {
-            services.AddScoped<ICurrentUser, CurrentUser>();
             services.AddHttpContextAccessor();
+
+            services.AddScoped<ICurrentUser, CurrentUser>();
+            services.AddScoped<ICurrentLanguage, CurrentLanguage>();
             return services;
         }
 

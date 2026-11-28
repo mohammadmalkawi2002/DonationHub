@@ -12,7 +12,8 @@ namespace DonationHub.Infrastructure.Persistence.Repositories
         where TEntity : Entity
     {
         private readonly DbSet<TEntity> _dbSet = dbContext.Set<TEntity>();
-        
+        protected readonly AppDbContext _dbContext = dbContext;
+
 
         public async Task AddAsync(TEntity entity, CancellationToken ct = default)
         {
@@ -44,9 +45,11 @@ namespace DonationHub.Infrastructure.Persistence.Repositories
             _dbSet.Remove(entity);
         }
 
-        public void Update(TEntity entity)
+        public void SetOriginalValue<TProperty>(TEntity entity, Expression<Func<TEntity, TProperty>> propertyExpression, TProperty value)
         {
-            _dbSet.Update(entity);
+            _dbSet.Entry(entity)
+                .Property(propertyExpression)
+                .OriginalValue = value;
         }
     }
 }

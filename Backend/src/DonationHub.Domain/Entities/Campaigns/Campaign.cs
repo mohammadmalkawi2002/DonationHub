@@ -47,29 +47,19 @@ namespace DonationHub.Domain.Entities.Campaigns
 
 
         public string TitleAr { get; private set; } = string.Empty;
-
         public string TitleEn { get; private set; } = string.Empty;
-
         public string? DescriptionAr { get; private set; }
         public string? DescriptionEn { get; private set; }
         public Money GoalAmount { get; private set; } = null!;
-
         public Money RaisedAmount { get; private set; } = null!;
-
         public DateTimeOffset EndDate { get; private set; }
-
         public DateTimeOffset CreatedAtUtc { get; private set; }
-
         public DateTimeOffset? UpdatedAtUtc { get; private set; }
-
         public Guid CategoryId { get; private set; }
-
         public string? BannerFileName { get; private set; }
         public CampaignStatus Status { get; private set; }
         public Guid CreatedByUserId { get; private set; }
-
         public bool IsDeleted { get; private set; }
-
         public DateTimeOffset? DeletedAtUtc { get; private set; }
         public byte[] RowVersion { get; private set; } = [];
 
@@ -117,7 +107,7 @@ namespace DonationHub.Domain.Entities.Campaigns
 
             var goalMoney = moneyResult.Value;
             // A new campaign starts with zero raised amount.
-            var raisedAmount = Money.Zero(goalMoney);
+            var raisedAmountResult = Money.Zero(goalMoney.Currency);
 
             var campaign = new Campaign(
                 titleAr.Trim(),
@@ -125,7 +115,7 @@ namespace DonationHub.Domain.Entities.Campaigns
                 descriptionAr?.Trim(),
                 descriptionEn?.Trim(),
                 goalMoney,
-                raisedAmount,
+                raisedAmountResult.Value,
                 endDate,
                 categoryId,
                 bannerFileName?.Trim(),
@@ -135,71 +125,113 @@ namespace DonationHub.Domain.Entities.Campaigns
             return Result<Campaign>.Success(campaign);
         }
 
-        /// <summary>
-        ///Changes the campaign end date after validating the new date.
-        /// </summary>
-        /// <param name="newEndDate"></param>
-        /// <param name="nowUtc"></param>
-        /// <returns></returns>
-        public Result ChangeEndDate(DateTimeOffset newEndDate, DateTimeOffset nowUtc)
+
+        public Result Update(
+            string titleAr,
+            string titleEn,
+            string? descriptionAr,
+            string? descriptionEn,
+            decimal newGoalAmount,
+            string currency,
+            DateTimeOffset newEndDate,
+            Guid categoryId,
+            DateTimeOffset nowUtc) 
         {
-            if (Status != CampaignStatus.Active)
+            // 1. Ensure the campaign is active and has not already expired by date
+            // (to ensure later when add background job if background job has not run yet, so the campaign's status is still Active)
+
+            if (Status != CampaignStatus.Active || EndDate<=nowUtc)
             {
                 return Result.Failure(CampaignErrors.NotActive);
-            }
-            if (newEndDate <= nowUtc)
-            {
-                return Result.Failure(
-                    CampaignErrors.EndDateInPast);
+
             }
 
+            // 2. Validate GoalAmount.
+
+            var goalAmountResult = ValidateGoalAmount(newGoalAmount, currency);
+
+            if (goalAmountResult.IsError)
+            {
+                return Result.Failure(goalAmountResult.Errors);
+            }
+
+            // 3. Validate EndDate.
+            var endDateResult = ValidateEndDate(newEndDate, nowUtc);
+
+            if (endDateResult.IsError)
+                return Result.Failure(endDateResult.Errors);
+
+            // 4. Validate other required fields.
+            if (string.IsNullOrWhiteSpace(titleAr))
+                return Result.Failure(CampaignErrors.TitleArRequired);
+
+            if (string.IsNullOrWhiteSpace(titleEn))
+                return Result.Failure(CampaignErrors.TitleEnRequired);
+
+            if (categoryId == Guid.Empty)
+                return Result.Failure(CampaignErrors.CategoryIdRequired);
+
+            // 5. Apply all changes.
+            TitleAr = titleAr.Trim();
+            TitleEn = titleEn.Trim();
+            DescriptionAr = descriptionAr?.Trim();
+            DescriptionEn = descriptionEn?.Trim();
+            CategoryId = categoryId;
+            GoalAmount = goalAmountResult.Value;
             EndDate = newEndDate;
             UpdatedAtUtc = nowUtc;
+
             return Result.Success();
         }
 
-        /// <summary>
-        /// Changes the campaign goal without allowing it below RaisedAmount.
-        /// </summary>
-        /// <param name="newGoalAmount"></param>
-        /// <returns></returns>
-        public Result ChangeGoalAmount(Money newGoalAmount, DateTimeOffset updatedAtUtc)
+      private Result ValidateEndDate(DateTimeOffset newEndDate, DateTimeOffset nowUtc)
         {
+            if (newEndDate <= nowUtc)
+                return Result.Failure(CampaignErrors.EndDateInPast);
 
-            if (Status != CampaignStatus.Active)
+            return Result.Success();
+        }
+
+
+
+     private Result<Money> ValidateGoalAmount(decimal newGoalAmount,string currency) 
+        {
+            // Campaign business rule: goal amount must be positive.
+            if (newGoalAmount <= 0)
             {
-                return Result.Failure(CampaignErrors.NotActive);
-            }
-
-            ArgumentNullException.ThrowIfNull(newGoalAmount);
-
-            if (newGoalAmount.Amount <= 0)
-            {
-                return Result.Failure(
+                return Result<Money>.Failure(
                     CampaignErrors.GoalAmountMustBePositive);
             }
 
-            var comparisonResult = newGoalAmount.IsGreaterThanOrEqualTo(RaisedAmount);
+            // Create Money after validating the campaign-specific rule.
+
+            var moneyResult = Money.Create(newGoalAmount, currency);
+
+            if (moneyResult.IsError)
+            {
+                return Result<Money>.Failure(moneyResult.Errors);
+            }
+
+            // Campaign business rule: goal cannot be below raised amount.
+            var comparisonResult = moneyResult.Value.IsGreaterThanOrEqualTo(RaisedAmount);
 
             if (comparisonResult.IsError)
             {
-                return Result.Failure(comparisonResult.Errors);
-
+                return Result<Money>.Failure(comparisonResult.Errors);
             }
 
-            // Rule 7: GoalAmount cannot be lower than RaisedAmount.(here mean newGoalAmount<=RaisedAmount())
+
             if (!comparisonResult.Value)
             {
-                return Result.Failure(
+                return Result<Money>.Failure(
                     CampaignErrors.GoalBelowRaised);
             }
 
-            GoalAmount = newGoalAmount;
-            UpdatedAtUtc = updatedAtUtc;
-            return Result.Success();
-
+            return Result<Money>.Success(moneyResult.Value);
+    
         }
 
+       
 
 
         /// <summary>
@@ -249,10 +281,10 @@ namespace DonationHub.Domain.Entities.Campaigns
 
             RaisedAmount = newRaisedAmount;
             UpdatedAtUtc = updatedAtUtc;
+
             // If the raised amount has reached or exceeded the goal, mark the campaign as Completed.
             // Complete only if the campaign is still Active.
-            //   هون بنقترض انه هاذ الفنكشن  المستدعي اله تاكد مسبقا من انتقال التبرع الىSucced
-            //وانه لم يسحل مرتين  لازم تكون مضمونة  هاي المسؤولية
+            
             if (Status == CampaignStatus.Active && comparisonResult.Value)
             {
                 MarkAsCompleted();
@@ -290,6 +322,28 @@ namespace DonationHub.Domain.Entities.Campaigns
             Status = CampaignStatus.Completed;
         }
 
+        /// <summary>
+        /// Cancels the campaign if it is currently active.
+        /// </summary>
+        public Result Cancel(DateTimeOffset nowUtc)
+        {
+            
+            if (Status == CampaignStatus.Cancelled)
+            {
+                return Result.Failure(CampaignErrors.AlreadyCancelled);
+            }
+
+
+            if (Status!=CampaignStatus.Active)
+            {
+                return Result.Failure(CampaignErrors.NotActive);
+            }
+
+            Status = CampaignStatus.Cancelled;
+            UpdatedAtUtc = nowUtc;
+
+            return Result.Success();
+        }
 
         // Explicit Interface Implementation
         void ISoftDeletable.Delete(DateTimeOffset deletedAtUtc)

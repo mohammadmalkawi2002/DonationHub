@@ -28,6 +28,11 @@ namespace DonationHub.Domain.Entities.Donations
            "Validation.Failed",
            "Campaign ID is required.");
 
+        public static Error CampaignMismatch =>
+    Error.Conflict(
+        "Donation.CampaignMismatch",
+        "The provided campaign does not match the campaign associated with this donation.");
+
         public static  Error DonorUserIdRequired =>
             Error.Validation(
                 "Validation.Failed",
