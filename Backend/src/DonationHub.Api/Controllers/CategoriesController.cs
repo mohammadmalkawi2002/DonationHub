@@ -60,6 +60,7 @@ namespace DonationHub.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [EndpointSummary("Adds a new category to the system.")]
+        [EndpointDescription("Create a new category  with bilingual content.")]
      public async Task<IActionResult> Create(
         CreateCategoryRequest request, CancellationToken cancellationToken)
         {
@@ -102,6 +103,7 @@ namespace DonationHub.Api.Controllers
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [EndpointSummary("Delete an exisiting category.")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
         {
             var result = await sender.Send(new DeleteCategoryCommand(id), cancellationToken);

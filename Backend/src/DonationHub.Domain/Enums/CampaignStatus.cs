@@ -9,7 +9,8 @@ namespace DonationHub.Domain.Enums
     {
         Active,
         Completed,
-        Expired
+        Expired,
+        Cancelled
     }
 
 }

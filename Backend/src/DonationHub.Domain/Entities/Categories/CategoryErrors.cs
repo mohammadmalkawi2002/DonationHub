@@ -9,18 +9,18 @@ namespace DonationHub.Domain.Entities.Categories
     {
         public static Error NameArRequired => Error.Validation(
             "Category.NameArRequired",
-            "Arabic name is required.");
+            "Arabic name is required.",nameof(Category.NameAr));
 
-        public static Error NameEnRequired => Error.Validation("Category.NameEnRequired", "English name is required.");
+        public static Error NameEnRequired => Error.Validation("Category.NameEnRequired", "English name is required.",nameof(Category.NameEn));
         public static readonly Error NameArTooLong =
        Error.Validation(
            "Category.NameArTooLong",
-           "Arabic name cannot exceed 100 characters.");
+           "Arabic name cannot exceed 100 characters.", nameof(Category.NameAr));
 
         public static readonly Error NameEnTooLong =
             Error.Validation(
                 "Category.NameEnTooLong",
-                "English name cannot exceed 100 characters.");
+                "English name cannot exceed 100 characters.", nameof(Category.NameEn));
 
 
         // Conflict Errors
@@ -33,6 +33,8 @@ namespace DonationHub.Domain.Entities.Categories
             Error.Conflict(
                 "Category.NameEnAlreadyExists",
                 "English category name already exists.");
+
+        public static readonly Error DuplicateName = Error.Validation("", "A category with the same Arabic or English name already exists.", "Name");
 
         public static readonly Error HasCampaigns =
             Error.Conflict(

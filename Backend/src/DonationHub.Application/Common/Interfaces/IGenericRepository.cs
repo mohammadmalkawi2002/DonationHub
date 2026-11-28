@@ -19,8 +19,12 @@ namespace DonationHub.Application.Common.Interfaces
       Expression<Func<TEntity, bool>> predicate,
       CancellationToken ct = default,
       bool ignoreQueryFilters = false);
+
+        void SetOriginalValue<TProperty>(
+            TEntity entity,
+            Expression<Func<TEntity, TProperty>> propertyExpression,
+            TProperty value);
         Task AddAsync(TEntity entity, CancellationToken ct = default);
-        void Update(TEntity entity);
 
         void Remove(TEntity entity);
     }

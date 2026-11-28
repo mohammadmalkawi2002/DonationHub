@@ -1,5 +1,6 @@
 ﻿using DonationHub.Domain.Common;
 using DonationHub.Domain.Common.Results;
+using DonationHub.Domain.Entities.Campaigns;
 using DonationHub.Domain.Enums;
 using DonationHub.Domain.ValueObjects;
 using System;
@@ -43,18 +44,22 @@ namespace DonationHub.Domain.Entities.Donations
 
         public DateTimeOffset CreatedAtUtc { get; private set; }
 
+
         public static Result<Donation> Create(
-            Guid campaignId,
+            Campaign campaign,
             Guid donorUserId,
             Money amount,
             decimal minimumAmount,
             decimal maximumAmount,
-            DateTimeOffset createdAtUtc
-           )
+            DateTimeOffset createdAtUtc) 
         {
+            ArgumentNullException.ThrowIfNull(campaign);
             ArgumentNullException.ThrowIfNull(amount);
-            if (campaignId == Guid.Empty)
-                return Result<Donation>.Failure(DonationErrors.CampaignIdRequired);
+            // Ensure the campaign can accept donations.
+            var campaignResult = campaign.CanAcceptDonation(createdAtUtc);
+
+            if (campaignResult.IsError)
+                return Result<Donation>.Failure(campaignResult.Errors);
 
             if (donorUserId == Guid.Empty)
                 return Result<Donation>.Failure(DonationErrors.DonorUserIdRequired);
@@ -65,14 +70,16 @@ namespace DonationHub.Domain.Entities.Donations
             if (amount.Amount < minimumAmount || amount.Amount > maximumAmount)
                 return Result<Donation>.Failure(DonationErrors.AmountOutOfRange);
 
-            var donation = new Donation(campaignId, donorUserId, amount, createdAtUtc);
+            var donation = new Donation(campaign.Id, donorUserId, amount, createdAtUtc);
 
             return Result<Donation>.Success(donation);
-
         }
 
 
+
+       
         public Result MarkAsSucceeded(
+            Campaign campaign,
             DateTimeOffset completedAtUtc,
             string? receiptNumber = null,
             string? receiptFileName = null)
@@ -80,6 +87,19 @@ namespace DonationHub.Domain.Entities.Donations
             if (Status != DonationStatus.Pending)
                 return Result.Failure(DonationErrors.InvalidState);
 
+            ArgumentNullException.ThrowIfNull(campaign);
+            // 2. Ensure the campaign matches the donation's associated campaign.
+            if (campaign.Id != CampaignId)
+                return Result.Failure(DonationErrors.CampaignMismatch);
+
+            // 3. Update the campaign's raised amount.
+            var campaignResult = campaign.RecordSuccessfulDonation(Amount, completedAtUtc);
+
+
+            if (campaignResult.IsError)
+                return Result.Failure(campaignResult.Errors);
+
+            // 4. Mark the donation as succeeded.
             Status = DonationStatus.Succeeded;
             CompletedAt = completedAtUtc;
             ReceiptNumber = receiptNumber;

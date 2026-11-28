@@ -5,4 +5,7 @@
     <Project Path="src/DonationHub.Domain/DonationHub.Domain.csproj" />
     <Project Path="src/DonationHub.Infrastructure/DonationHub.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DonationHub.UnitTests/DonationHub.UnitTests.csproj" />
+  </Folder>
 </Solution>

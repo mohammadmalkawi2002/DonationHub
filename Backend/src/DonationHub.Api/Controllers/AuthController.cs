@@ -20,6 +20,7 @@ namespace DonationHub.Api.Controllers
     {
         [AllowAnonymous]
         [HttpPost("register")]
+        [EndpointName("RegisterV1")]
         [EndpointSummary("Registers a new user")]
         [EndpointDescription("Creates a new user account with the specified credentials and  default role.")]
         public async Task<IActionResult> Register([FromBody]RegisterRequest req, CancellationToken ct) 

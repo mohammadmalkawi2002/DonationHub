@@ -65,7 +65,11 @@ namespace DonationHub.Api.Controllers
         {
             var modelStateDictionary = new ModelStateDictionary();
 
-            errors.ForEach(error => modelStateDictionary.AddModelError(error.Code, error.Description));
+            //errors.ForEach(error => modelStateDictionary.AddModelError(error.Code, error.Description));
+            errors.ForEach(error =>
+    modelStateDictionary.AddModelError(
+        error.PropertyName ?? string.Empty,
+        error.Description));
 
             return ValidationProblem(modelStateDictionary);
         }

@@ -18,10 +18,20 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
             builder.HasKey(x => x.Id);
             builder.Property(x => x.Id).ValueGeneratedNever();
 
-            builder.Property(x => x.TitleAr).IsRequired();
-            builder.Property(x => x.TitleEn).IsRequired();
-            builder.Property(x => x.DescriptionAr);
-            builder.Property(x => x.DescriptionEn);
+            builder.Property(c => c.TitleAr)
+                     .HasMaxLength(200)
+                     .IsRequired();
+
+            builder.Property(c => c.TitleEn)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            builder.Property(c => c.DescriptionAr)
+                    .HasMaxLength(3000);
+
+
+            builder.Property(c => c.DescriptionEn)
+                    .HasMaxLength(3000);
 
             builder.Property(x => x.EndDate).IsRequired();
             builder.Property(x => x.CategoryId).IsRequired();
@@ -86,9 +96,7 @@ namespace DonationHub.Infrastructure.Persistence.Configurations
             //بساعدني في الاستعلامات التي تبحث عن الحملات حسب الحالة ةتاريخ نهاية الخملة:  
             builder.HasIndex(campaign => new { campaign.Status, campaign.EndDate });
 
-            //builder.HasIndex(campaign => campaign.CategoryId);
-            //builder.HasIndex(campaign => campaign.CreatedByUserId);
-
+            
 
 
 

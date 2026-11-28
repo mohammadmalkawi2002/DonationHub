@@ -54,11 +54,11 @@ namespace DonationHub.Domain.ValueObjects
         public Result<Money> Add(Money? other) 
         { 
             if(other is null)
-                return Result<Money>.Failure(Error.Validation("Money.NullOther", "Cannot add null Money value."));
+                return Result<Money>.Failure(MoneyErrors.NullOther);
 
-            if(!IsSameCurrency(other))
-                return Result<Money>.Failure(
-                 Error.UnprocessableEntity("Money.CurrencyMismatch", "Money values must use the same currency."));
+            if (!IsSameCurrency(other))
+                return Result<Money>.Failure(MoneyErrors.CurrencyMismatch);
+                 
 
             var totalAmount = Amount + other.Amount;
 
@@ -72,18 +72,14 @@ namespace DonationHub.Domain.ValueObjects
         {
             if (other is null)
             {
-                return Result<bool>.Failure(
-                    Error.Validation(
-                        "Money.OtherRequired",
-                        "The other money value is required."));
+                return Result<bool>.Failure(MoneyErrors.OtherRequired);
+                    
             }
 
             if (!IsSameCurrency(other))
             {
-                return Result<bool>.Failure(
-                Error.UnprocessableEntity(
-                    "Money.CurrencyMismatch",
-                    "Money values must use the same currency."));
+                return Result<bool>.Failure(MoneyErrors.CurrencyMismatch);
+               
             }
 
             return Result<bool>.Success(Amount >= other.Amount);
@@ -100,11 +96,9 @@ namespace DonationHub.Domain.ValueObjects
         /// </summary>
         /// <param name="currencyBasis"></param>
         /// <returns></returns>
-        internal static Money Zero(Money money)
+        internal static Result <Money> Zero(string currency)
         {
-            ArgumentNullException.ThrowIfNull(money);
-
-            return new Money(0, money.Currency);
+            return Money.Create(0, currency);
         }
 
         /// <summary>
@@ -115,7 +109,10 @@ namespace DonationHub.Domain.ValueObjects
         /// <returns></returns>
         private static bool TryNormalizeCurrency(string? currency, out string normalized)
         {
-           if(string.IsNullOrWhiteSpace(currency))
+            // TODO: Validate currency against supported ISO 4217 currency codes
+            // when the application's currency support policy is defined.
+
+            if (string.IsNullOrWhiteSpace(currency))
             {
                 normalized = string.Empty;
                 return false;

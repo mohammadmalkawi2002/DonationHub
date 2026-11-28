@@ -131,6 +131,7 @@ namespace DonationHub.Infrastructure
             //=====================Register Repositries and services:========================
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<ICategoryRepository, CategoryRepository>();
 
             //============= Token Service======================
             services.AddScoped<ITokenService, TokenService>();

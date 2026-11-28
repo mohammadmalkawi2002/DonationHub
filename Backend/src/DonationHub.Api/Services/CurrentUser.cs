@@ -10,15 +10,10 @@ namespace DonationHub.Api.Services
 
         public Guid? UserId => Guid.TryParse(User?.FindFirstValue(ApplicationClaimTypes.Subject),out var value)?value:null;
         public string? Email => User?.FindFirstValue(ApplicationClaimTypes.Email);
-
         public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
-
         public string? FullName => User?.FindFirstValue(ApplicationClaimTypes.Name);
-
-        
-
         public bool IsInRole(string role) => User?.IsInRole(role) == true;
 
-
+        //Accept lang from abstraction:
     }
 }
