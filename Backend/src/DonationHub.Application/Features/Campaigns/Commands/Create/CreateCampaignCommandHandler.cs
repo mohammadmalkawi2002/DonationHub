@@ -7,9 +7,7 @@ using DonationHub.Domain.Entities.Categories;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
-using System.Text;
+
 
 namespace DonationHub.Application.Features.Campaigns.Commands.Create
 {
@@ -30,19 +28,9 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Create
             // 1. Ensure the current user is authenticated.
             var createdByUserId = currentUser.UserId;
 
-            //Addition check maybe should delete:
-            if (!currentUser.IsAuthenticated || createdByUserId is null)
-            {
-                return Result<AdminCampaignDetailsDto>.Failure(
-                     Error.Unauthorized(
-                         "Auth.Unauthorized",
-                         "Authentication is required."));
-            }
-
             // 2. Retrieve category names and verify that the category exists in one db query => rather than check if category exist then another query to get the names.
             var categoryNames = await categoryRepository.GetCategoryNamesAsync(request.CategoryId, cancellationToken);
                 
-
             if (categoryNames is null)
             {
                 logger.LogWarning("Campaign creation failed because category {CategoryId} was not found.",request.CategoryId);
@@ -60,7 +48,7 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Create
                 currency: _donationOptions.DefaultCurrency,
                 endDate: request.EndDate,
                 categoryId: request.CategoryId,
-                createdByUserId: createdByUserId.Value,
+                createdByUserId: createdByUserId!.Value,
                 nowUtc: timeProvider.GetUtcNow(),
                 bannerFileName: request.BannerFileName);
 

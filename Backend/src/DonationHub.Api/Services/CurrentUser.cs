@@ -14,6 +14,6 @@ namespace DonationHub.Api.Services
         public string? FullName => User?.FindFirstValue(ApplicationClaimTypes.Name);
         public bool IsInRole(string role) => User?.IsInRole(role) == true;
 
-        //Accept lang from abstraction:
+       
     }
 }

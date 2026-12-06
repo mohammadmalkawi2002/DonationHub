@@ -8,6 +8,7 @@ using DonationHub.Application.Features.Campaigns.Commands.Update;
 using DonationHub.Application.Features.Campaigns.Dtos;
 using DonationHub.Application.Features.Campaigns.Queries.GetById;
 using DonationHub.Application.Features.Campaigns.Queries.GetList;
+using DonationHub.Application.Features.Campaigns.Queries.GetMine;
 using DonationHub.Application.Features.Campaigns.Queries.GetSuccessStories;
 using DonationHub.Application.Features.SecurityManager.Authorization;
 using MediatR;
@@ -89,7 +90,7 @@ namespace DonationHub.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles =RoleNames.Admin)]
+        [Authorize(Policy = Policies.CampaignManagement)]
         [EndpointName("CreateCampaignV1")]
         [EndpointSummary("Creates a new campaign.")]
         [EndpointDescription("Creates a new campaign with bilingual content. The campaign is created with Active status and zero raised amount. Only administrators can create campaigns.")]
@@ -125,7 +126,7 @@ namespace DonationHub.Api.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = RoleNames.Admin)]
+        [Authorize(Policy =Policies.CampaignManagement)]
         [ProducesResponseType(typeof(AdminCampaignDetailsDto),StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -158,7 +159,7 @@ namespace DonationHub.Api.Controllers
 
 
         [HttpDelete("{id:guid}")]
-        [Authorize(Roles = RoleNames.Admin)]
+        [Authorize(Policy =Policies.CampaignManagement)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -176,7 +177,7 @@ namespace DonationHub.Api.Controllers
 
 
         [HttpPost("{id:guid}/cancel")]
-        [Authorize(Roles =RoleNames.Admin)]
+        [Authorize(Policy =Policies.CampaignManagement)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -196,6 +197,30 @@ namespace DonationHub.Api.Controllers
             return result.IsError
                    ? Problem(result.Errors.ToList())
                    : NoContent();
+        }
+
+
+        [HttpGet("mine")]
+        [Authorize(Roles = RoleNames.CampaignManager)]
+        [ProducesResponseType(typeof(PagedList<MyCampaignListDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [EndpointName("GetMyCampaigns")]
+        [EndpointSummary("Get the current campaign manager's campaigns")]
+        [EndpointDescription(
+    "Returns a paginated list of campaigns created by the authenticated campaign manager, " +
+    "including campaigns of all statuses. The response includes Arabic and English campaign " +
+    "titles and category names. Results are ordered by creation date descending.")]
+        public async Task<IActionResult> GetMine(
+            [FromQuery] GetMyCampaignsQuery query,
+            CancellationToken cancellationToken)
+        {
+            var result = await sender.Send(query, cancellationToken);
+
+            return result.IsError
+                   ? Problem(result.Errors.ToList())
+                   : Ok(result.Value);
         }
 
 

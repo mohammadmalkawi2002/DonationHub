@@ -11,18 +11,18 @@ using System.Text;
 
 namespace DonationHub.Application.Features.Campaigns.Commands.Cancel
 {
-    public sealed class CancelCampaignCommandHandler (IGenericRepository<Campaign> Campaigns,IUnitOfWork unitOfWork,ILogger<CancelCampaignCommandHandler> logger,TimeProvider timeProvider)
+    public sealed class CancelCampaignCommandHandler (
+        IGenericRepository<Campaign> Campaigns,
+        ICampaignAccessChecker campaignAccessChecker,
+        IUnitOfWork unitOfWork,
+        ILogger<CancelCampaignCommandHandler> logger,
+        TimeProvider timeProvider)
         : IRequestHandler<CancelCampaignCommand, Result>
     {
         public async Task<Result> Handle(CancelCampaignCommand request, CancellationToken cancellationToken)
         {
-            // TODO: Sprint 3(cancel) - Extend authorization to Campaign Manager.
-            // Campaign Managers must only be allowed to cancel campaigns
-            // they created (Campaign.CreatedByUserId == currentUser.UserId)==> check (OwnerShip)..
-            // Admin can continue managing all campaigns.
-
-
-            //2. Get the Campaign (tracked)
+           
+            // 1. Get Campaign (tracked).
 
             var campaign = await Campaigns.GetByIdAsync(request.CampaignId, cancellationToken);
 
@@ -32,7 +32,21 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Cancel
                 return Result.Failure(CampaignErrors.NotFound);
             }
 
-            
+            // 2. Check campaign ownership.
+            var isAllowed = await campaignAccessChecker.CanManageAsync(
+                campaign,
+                cancellationToken);
+
+            if (!isAllowed)
+            {
+                logger.LogWarning(
+                    "User is not allowed to cancel campaign {CampaignId}.",
+                    request.CampaignId);
+
+                return Result.Failure(CampaignErrors.NotFound);
+            }
+
+
             // 3. Cancel the campaign.
 
             var now = timeProvider.GetUtcNow();
@@ -41,7 +55,7 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Cancel
             if (cancelResult.IsError)
                 return Result.Failure(cancelResult.Errors);
 
-            //You must check optimitic concurrency(later when allow to use this use case from admin and campagin Manager that owner the campagin (Lost update):
+            //4. You must check optimistic concurrency (later when allow to use this use case from admin and campaign Manager that owner the campaign (Lost update):
 
             Campaigns.SetOriginalValue(campaign, c => c.RowVersion, request.RowVersion);
 
