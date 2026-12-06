@@ -16,20 +16,16 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Update
     public sealed class UpdateCampaignCommandHandler (
         IOptions<DonationOptions> options,
         IGenericRepository<Campaign> campaigns,
-         ICategoryRepository categories,
+        ICategoryRepository categories,
         TimeProvider timeProvider,
         IUnitOfWork unitOfWork,
+        ICampaignAccessChecker campaignAccessChecker,
         ILogger<UpdateCampaignCommandHandler> logger)
         : IRequestHandler<UpdateCampaignCommand, Result<AdminCampaignDetailsDto>>
     {
         private readonly DonationOptions donationOptions = options.Value;
         public async Task<Result<AdminCampaignDetailsDto>> Handle(UpdateCampaignCommand request, CancellationToken cancellationToken)
         {
-             //TODO: Sprint 3 - Extend authorization to Campaign Manager.
-            // Admin can update all campaigns.
-            // Campaign Managers can only update campaigns they created.
-            // Check ownership using campaign.CreatedByUserId == currentUser.UserId.
-
             //1. Get Campaign :
             var campaign = await campaigns.GetByIdAsync(request.Id, cancellationToken);
 
@@ -39,7 +35,16 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Update
                 return Result<AdminCampaignDetailsDto>.Failure(CampaignErrors.NotFound);
             }
 
-            //2. Retrieve category names and verify that the category exists in one db query => rather than check if category exist then another query to get the names.
+            //2. Check if the user is allowed to update the campaign(ownership check).
+            var isAllowed = await campaignAccessChecker.CanManageAsync(campaign, cancellationToken);
+
+            if (!isAllowed)
+            {
+                logger.LogWarning("User is not allowed to update campaign {CampaignId}.", request.Id);
+                return Result<AdminCampaignDetailsDto>.Failure(CampaignErrors.NotFound);
+            }
+
+            //3. Retrieve category names and verify that the category exists in one db query => rather than check if category exist then another query to get the names.
             var categoryNames = await categories.GetCategoryNamesAsync(request.CategoryId, cancellationToken);
 
             if (categoryNames is null)
@@ -51,7 +56,7 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Update
                 return Result<AdminCampaignDetailsDto>.Failure(CategoryErrors.NotFound);
             }
 
-            // 3. Update the campaign through the Domain.
+            // 4. Update the campaign through the Domain.
             var now = timeProvider.GetUtcNow();
             var updateResult = campaign.Update(
                 request.TitleAr,
@@ -68,13 +73,13 @@ namespace DonationHub.Application.Features.Campaigns.Commands.Update
             if (updateResult.IsError)
                 return Result<AdminCampaignDetailsDto>.Failure(updateResult.Errors);
 
-            // 4. Set Original RowVersion value come from request:
+            // 5. Set Original RowVersion value come from request:
             campaigns.SetOriginalValue(campaign, c => c.RowVersion, request.RowVersion);
 
-            //5. save
+            //6. save
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            //6. build response 
+            //7. build response
 
             var response = new AdminCampaignDetailsDto(
                 Id: campaign.Id,

@@ -1,5 +1,7 @@
 ﻿using DonationHub.Application.Common.Interfaces;
 using DonationHub.Application.Features.SecurityManager.Authorization;
+using DonationHub.Infrastructure.Authorization;
+using DonationHub.Infrastructure.Authorization.Requirements;
 using DonationHub.Infrastructure.Identity;
 using DonationHub.Infrastructure.Identity.Jwt;
 using DonationHub.Infrastructure.Persistence;
@@ -7,6 +9,7 @@ using DonationHub.Infrastructure.Persistence.Interceptors;
 using DonationHub.Infrastructure.Persistence.Repositories;
 using DonationHub.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -109,7 +112,27 @@ namespace DonationHub.Infrastructure
                    };
            });
 
-            services.AddAuthorization();
+            services.AddAuthorization(options =>
+            {
+                // Admin OR CampaignManager
+                options.AddPolicy(Policies.CampaignManagement, policy =>
+                {
+                    policy.RequireRole(
+                        RoleNames.Admin,
+                        RoleNames.CampaignManager);
+                });
+
+                // Admin OR Campaign owner
+                options.AddPolicy(Policies.CampaignOwner, policy =>
+                {
+                    policy.AddRequirements(new CampaignOwnershipRequirement());
+                });
+            });
+
+            //===================== Register Authorization Handlers and Access Checkers========================
+            services.AddSingleton<IAuthorizationHandler, CampaignOwnershipHandler>();
+
+            services.AddScoped<ICampaignAccessChecker, CampaignAccessChecker>();
 
 
             //==================== Register SeedAdminOptions from configuration=======================
